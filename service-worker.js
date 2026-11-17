@@ -1,31 +1,43 @@
-const CACHE_NAME = 'market-viewer-v1';
+/**
+ * Service Worker - Market Viewer
+ * Proporciona soporte sin conexión (offline) y caché de recursos estáticos para la PWA.
+ */
+const NOMBRE_CACHE = 'market-viewer-v2';
 
-const STATIC_ASSETS = [
+const RECURSOS_ESTATICOS = [
   '/',
   '/index.html',
-  '/app.js',
-  '/styles.css',
-  '/manifest.json'
+  '/manifest.json',
+  '/css/variables.css',
+  '/css/botones.css',
+  '/css/styles.css',
+  '/js/configuracion.js',
+  '/js/servicios-api.js',
+  '/js/gestor-grafico.js',
+  '/js/interfaz-usuario.js',
+  '/js/app.js'
 ];
 
-self.addEventListener('install', event => {
-  event.waitUntil(
-    caches.open(CACHE_NAME).then(cache => {
-      return cache.addAll(STATIC_ASSETS).catch(err => {
-        console.log('Cache addAll failed:', err);
+// Instalación del Service Worker y precaché de recursos esenciales
+self.addEventListener('install', eventoInstalacion => {
+  eventoInstalacion.waitUntil(
+    caches.open(NOMBRE_CACHE).then(cacheAbierta => {
+      return cacheAbierta.addAll(RECURSOS_ESTATICOS).catch(errorCache => {
+        console.warn('Fallo parcial al almacenar recursos en caché:', errorCache);
       });
     })
   );
   self.skipWaiting();
 });
 
-self.addEventListener('activate', event => {
-  event.waitUntil(
-    caches.keys().then(cacheNames => {
+// Activación y limpieza de versiones antiguas de caché
+self.addEventListener('activate', eventoActivacion => {
+  eventoActivacion.waitUntil(
+    caches.keys().then(clavesCache => {
       return Promise.all(
-        cacheNames.map(cacheName => {
-          if (cacheName !== CACHE_NAME) {
-            return caches.delete(cacheName);
+        clavesCache.map(clave => {
+          if (clave !== NOMBRE_CACHE) {
+            return caches.delete(clave);
           }
         })
       );
@@ -34,32 +46,33 @@ self.addEventListener('activate', event => {
   return self.clients.claim();
 });
 
-self.addEventListener('fetch', event => {
-  if (event.request.method !== 'GET') {
+// Intercepción de solicitudes de red
+self.addEventListener('fetch', eventoPeticion => {
+  if (eventoPeticion.request.method !== 'GET') {
     return;
   }
 
-  const url = new URL(event.request.url);
-  
-  if (url.origin !== location.origin) {
+  const urlPeticion = new URL(eventoPeticion.request.url);
+
+  // Ignorar peticiones a orígenes cruzados (como TradingView o Binance)
+  if (urlPeticion.origin !== location.origin) {
     return;
   }
-  
-  if (STATIC_ASSETS.includes(url.pathname)) {
-    event.respondWith(
-      caches.match(event.request).then(response => {
-        return response || fetch(event.request).then(response => {
-          const responseToCache = response.clone();
-          caches.open(CACHE_NAME).then(cache => {
-            cache.put(event.request, responseToCache);
+
+  // Responder desde caché si es un recurso estático o realizar fetch
+  if (RECURSOS_ESTATICOS.includes(urlPeticion.pathname) || urlPeticion.pathname === '/') {
+    eventoPeticion.respondWith(
+      caches.match(eventoPeticion.request).then(respuestaEnCache => {
+        return respuestaEnCache || fetch(eventoPeticion.request).then(respuestaRed => {
+          const clonParaCache = respuestaRed.clone();
+          caches.open(NOMBRE_CACHE).then(cacheAbierta => {
+            cacheAbierta.put(eventoPeticion.request, clonParaCache);
           });
-          return response;
+          return respuestaRed;
         });
       })
     );
   } else {
-    event.respondWith(fetch(event.request));
+    eventoPeticion.respondWith(fetch(eventoPeticion.request));
   }
 });
-
-
