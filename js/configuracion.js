@@ -1,38 +1,46 @@
 /**
- * Módulo de Configuración - Market Viewer
- * Contiene los nombres, símbolos, intervalos y opciones del gráfico en español.
+ * Módulo de Configuración - Gráfico Simple BTC
+ * Parámetros del activo principal, temporalidades y opciones de visualización.
  */
 (function(ventana) {
     'use strict';
 
-    const NOMBRES_ACTIVOS = {
-        'BINANCE:BTCUSDT': 'Bitcoin',
-        'BINANCE:ETHUSDT': 'Ethereum',
-        'BINANCE:SOLUSDT': 'Solana',
-        'BINANCE:XRPUSDT': 'Ripple',
-        'TVC:GOLD': 'Oro',
-        'TVC:SILVER': 'Plata'
-    };
+    const NOMBRE_APLICACION = 'Gráfico Simple BTC';
 
-    const MAPA_SIMBOLOS_BINANCE = {
-        'BINANCE:BTCUSDT': 'BTCUSDT',
-        'BINANCE:ETHUSDT': 'ETHUSDT',
-        'BINANCE:SOLUSDT': 'SOLUSDT',
-        'BINANCE:XRPUSDT': 'XRPUSDT'
+    // Activos con liquidez real y cotización 24h garantizada
+    const DICCIONARIO_ACTIVOS = {
+        'BINANCE:BTCUSDT': {
+            nombre: 'Bitcoin',
+            simboloCorto: 'BTC',
+            par: 'BTC/USDT',
+            simboloBinance: 'BTCUSDT'
+        },
+        'BINANCE:ETHUSDT': {
+            nombre: 'Ethereum',
+            simboloCorto: 'ETH',
+            par: 'ETH/USDT',
+            simboloBinance: 'ETHUSDT'
+        },
+        'BINANCE:SOLUSDT': {
+            nombre: 'Solana',
+            simboloCorto: 'SOL',
+            par: 'SOL/USDT',
+            simboloBinance: 'SOLUSDT'
+        }
     };
 
     const CONFIGURACION_INICIAL = {
         simboloPredeterminado: 'BINANCE:BTCUSDT',
-        intervaloPredeterminado: '1',
-        intervaloActualizacionPreciosMs: 3000,
+        intervaloPredeterminado: '15', // 15 minutos: estándar balanceado para cripto
+        intervaloActualizacionPreciosMs: 2500,
         contenedorGraficoId: 'tradingview-widget'
     };
 
     /**
-     * Genera el objeto de opciones para instanciar el widget de TradingView.
-     * @param {string} simboloActivo - Símbolo del activo (ej: 'BINANCE:BTCUSDT').
-     * @param {string} intervaloTemporal - Intervalo de tiempo (ej: '1', '5', 'D').
-     * @returns {Object} Configuración para TradingView.widget
+     * Genera la configuración limpia y minimalista para el widget de TradingView.
+     * @param {string} simboloActivo - Símbolo TradingView (ej: 'BINANCE:BTCUSDT').
+     * @param {string} intervaloTemporal - Temporalidad (ej: '15', '60', '240', 'D').
+     * @returns {Object} Configuración del widget.
      */
     function generarOpcionesTradingView(simboloActivo, intervaloTemporal) {
         return {
@@ -71,21 +79,21 @@
                 'side_toolbar_in_fullscreen_mode'
             ],
             overrides: {
-                'paneProperties.background': '#0b0b0f',
+                'paneProperties.background': '#090a0f',
                 'paneProperties.backgroundType': 'solid',
-                'mainSeriesProperties.candleStyle.upColor': '#30d158',
-                'mainSeriesProperties.candleStyle.downColor': '#ff453a',
-                'mainSeriesProperties.candleStyle.borderUpColor': '#30d158',
-                'mainSeriesProperties.candleStyle.borderDownColor': '#ff453a',
-                'mainSeriesProperties.candleStyle.wickUpColor': '#30d158',
-                'mainSeriesProperties.candleStyle.wickDownColor': '#ff453a'
+                'mainSeriesProperties.candleStyle.upColor': '#10b981',
+                'mainSeriesProperties.candleStyle.downColor': '#ef4444',
+                'mainSeriesProperties.candleStyle.borderUpColor': '#10b981',
+                'mainSeriesProperties.candleStyle.borderDownColor': '#ef4444',
+                'mainSeriesProperties.candleStyle.wickUpColor': '#10b981',
+                'mainSeriesProperties.candleStyle.wickDownColor': '#ef4444'
             }
         };
     }
 
     ventana.ConfiguracionMercado = {
-        NOMBRES_ACTIVOS,
-        MAPA_SIMBOLOS_BINANCE,
+        NOMBRE_APLICACION,
+        DICCIONARIO_ACTIVOS,
         CONFIGURACION_INICIAL,
         generarOpcionesTradingView
     };

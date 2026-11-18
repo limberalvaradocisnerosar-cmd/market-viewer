@@ -1,45 +1,55 @@
 /**
- * Módulo de Servicios API - Market Viewer
- * Obtiene precios en tiempo real de criptomonedas y formatea valores monetarios.
+ * Módulo de Servicios API - Gráfico Simple BTC
+ * Obtiene métricas financieras reales (precio actual, % 24h, máximos y mínimos).
  */
 (function(ventana) {
     'use strict';
 
-    const { MAPA_SIMBOLOS_BINANCE } = ventana.ConfiguracionMercado;
+    const { DICCIONARIO_ACTIVOS } = ventana.ConfiguracionMercado;
 
     /**
-     * Consulta el precio de un activo cripto usando la API pública de Binance.
+     * Consulta el resumen de mercado 24h desde la API de Binance.
      * @param {string} simboloActivo - Símbolo interno (ej: 'BINANCE:BTCUSDT').
-     * @returns {Promise<number|null>} Precio numérico o null en caso de error.
+     * @returns {Promise<Object|null>} Datos procesados de cotización o null si falla.
      */
-    async function obtenerPrecioCripto(simboloActivo) {
-        const simboloBinance = MAPA_SIMBOLOS_BINANCE[simboloActivo];
-        if (!simboloBinance) {
+    async function obtenerDatosTicker24h(simboloActivo) {
+        const infoActivo = DICCIONARIO_ACTIVOS[simboloActivo];
+        if (!infoActivo || !infoActivo.simboloBinance) {
             return null;
         }
 
         try {
             const respuesta = await fetch(
-                `https://api.binance.com/api/v3/ticker/price?symbol=${simboloBinance}`
+                `https://api.binance.com/api/v3/ticker/24hr?symbol=${infoActivo.simboloBinance}`
             );
 
             if (!respuesta.ok) {
-                throw new Error(`Respuesta HTTP no exitosa: ${respuesta.status}`);
+                throw new Error(`Error en API Binance: ${respuesta.status}`);
             }
 
-            const datosRespuesta = await respuesta.json();
-            const precioConvertido = parseFloat(datosRespuesta.price);
+            const datos = await respuesta.json();
+            const precio = parseFloat(datos.lastPrice);
+            const cambio24h = parseFloat(datos.priceChangePercent);
+            const maximo24h = parseFloat(datos.highPrice);
+            const minimo24h = parseFloat(datos.lowPrice);
+            const volumen24h = parseFloat(datos.volume);
 
-            return isNaN(precioConvertido) ? null : precioConvertido;
-        } catch (errorConsulta) {
-            console.error('Error al obtener el precio desde Binance:', errorConsulta);
+            return {
+                precio: isNaN(precio) ? null : precio,
+                cambio24h: isNaN(cambio24h) ? 0 : cambio24h,
+                maximo24h: isNaN(maximo24h) ? null : maximo24h,
+                minimo24h: isNaN(minimo24h) ? null : minimo24h,
+                volumen24h: isNaN(volumen24h) ? null : volumen24h
+            };
+        } catch (error) {
+            console.error('Error al consultar datos de mercado:', error);
             return null;
         }
     }
 
     /**
-     * Formatea un valor numérico como cadena de precio en dólares ($ 0.00).
-     * @param {number} valorPrecio - Valor numérico a formatear.
+     * Formatea un valor numérico como precio en dólares ($ 1,234.56).
+     * @param {number|null} valorPrecio - Valor numérico.
      * @returns {string} Precio formateado.
      */
     function formatearPrecioUSD(valorPrecio) {
@@ -53,8 +63,23 @@
         });
     }
 
+    /**
+     * Formatea el porcentaje de cambio en 24h (+2.35% o -1.10%).
+     * @param {number} valorPorcentaje - Porcentaje numérico.
+     * @returns {string} Cadena con signo y símbolo %.
+     */
+    function formatearPorcentaje(valorPorcentaje) {
+        if (typeof valorPorcentaje !== 'number' || isNaN(valorPorcentaje)) {
+            return '0.00%';
+        }
+
+        const signo = valorPorcentaje > 0 ? '+' : '';
+        return `${signo}${valorPorcentaje.toFixed(2)}%`;
+    }
+
     ventana.ServiciosApi = {
-        obtenerPrecioCripto,
-        formatearPrecioUSD
+        obtenerDatosTicker24h,
+        formatearPrecioUSD,
+        formatearPorcentaje
     };
 })(window);

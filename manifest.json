@@ -1,12 +1,12 @@
 {
-  "name": "Market Viewer",
-  "short_name": "Markets",
-  "description": "Crypto, Gold & Silver realtime charts",
+  "name": "Gráfico Simple BTC",
+  "short_name": "Gráfico BTC",
+  "description": "Gráfico y cotización de Bitcoin en tiempo real con TradingView y Binance.",
   "start_url": ".",
   "display": "standalone",
-  "background_color": "#0b0b0f",
-  "theme_color": "#0b0b0f",
-  "orientation": "portrait",
+  "background_color": "#090a0f",
+  "theme_color": "#090a0f",
+  "orientation": "any",
   "icons": [
     {
       "src": "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='45' fill='%23f7931a'/><text x='50' y='65' font-size='50' text-anchor='middle' fill='white' font-weight='bold'>₿</text></svg>",
@@ -22,4 +22,3 @@
     }
   ]
 }
-

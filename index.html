@@ -4,12 +4,12 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <meta name="description" content="Dashboard financiero en tiempo real con gráficos avanzados de TradingView, cotizaciones de criptomonedas y metales, y estética glassmorphism PWA.">
-    <meta name="theme-color" content="#0b0b0f">
+    <meta name="description" content="Gráfico Simple BTC: Cotización y gráfico de Bitcoin en tiempo real con velas japonesas de TradingView y datos de mercado 24h de Binance.">
+    <meta name="theme-color" content="#090a0f">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <meta name="apple-mobile-web-app-title" content="Markets">
-    <title>Market Viewer | Gráficos y Precios en Tiempo Real</title>
+    <meta name="apple-mobile-web-app-title" content="Gráfico BTC">
+    <title>Gráfico Simple BTC | Cotización y Velas en Tiempo Real</title>
     <link rel="icon"
         href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='45' fill='%23f7931a'/><text x='50' y='65' font-size='50' text-anchor='middle' fill='white' font-weight='bold'>₿</text></svg>">
     <link rel="manifest" href="manifest.json">
@@ -20,85 +20,114 @@
 
 <body>
     <div class="container">
+        <!-- Cabecera Principal -->
         <header class="header">
-            <!-- Pestañas de selección de activos con Glassmorphism -->
-            <nav class="asset-tabs" id="asset-tabs" aria-label="Selección de activos financieros">
-                <button type="button" class="asset-tab active" data-symbol="BINANCE:BTCUSDT">BTC</button>
-                <button type="button" class="asset-tab" data-symbol="BINANCE:ETHUSDT">ETH</button>
-                <button type="button" class="asset-tab" data-symbol="BINANCE:SOLUSDT">SOL</button>
-                <button type="button" class="asset-tab" data-symbol="BINANCE:XRPUSDT">XRP</button>
-                <button type="button" class="asset-tab" data-symbol="TVC:GOLD">ORO</button>
-                <button type="button" class="asset-tab" data-symbol="TVC:SILVER">PLATA</button>
-            </nav>
-
-            <!-- Cabecera de información y selector de temporalidad -->
-            <div class="header-content">
-                <div class="asset-info">
-                    <div class="asset-name" id="asset-name">Bitcoin</div>
-                    <div class="asset-price" id="asset-price">-</div>
+            <!-- Fila Superior: Marca y Selector de Activos -->
+            <div class="header-top">
+                <div class="brand-group">
+                    <div class="brand-icon" aria-hidden="true">₿</div>
+                    <h1 class="brand-title">Gráfico Simple BTC</h1>
+                    <span class="live-pill" aria-label="Conexión en vivo activa">En vivo</span>
                 </div>
-                <div class="time-selector" role="toolbar" aria-label="Selector de temporalidad">
-                    <button type="button" class="time-btn active" data-interval="1">1m</button>
-                    <button type="button" class="time-btn" data-interval="5">5m</button>
-                    <button type="button" class="time-btn" data-interval="15">15m</button>
-                    <button type="button" class="time-btn" data-interval="60">1h</button>
-                    <button type="button" class="time-btn more-btn" id="more-timeframes-btn" aria-label="Más temporalidades"
-                        aria-haspopup="true">
-                        <span>⋯</span>
-                    </button>
-                    <div class="timeframes-extra" id="timeframes-extra" role="menu">
-                        <button type="button" class="time-btn" data-interval="30">30m</button>
+
+                <!-- Selector de Activos Líquidos -->
+                <nav class="asset-tabs" aria-label="Selección de activo">
+                    <button type="button" class="asset-tab active" data-symbol="BINANCE:BTCUSDT">BTC</button>
+                    <button type="button" class="asset-tab" data-symbol="BINANCE:ETHUSDT">ETH</button>
+                    <button type="button" class="asset-tab" data-symbol="BINANCE:SOLUSDT">SOL</button>
+                </nav>
+            </div>
+
+            <!-- Fila Principal: Métricas y Controles en Eje Central Absoluto -->
+            <div class="header-main">
+                <!-- Métricas de Precio con Altura y Centrado Idénticos (Sin Desfasajes) -->
+                <div class="price-hero-group">
+                    <span class="stat-chip pair-chip" id="asset-pair">BTC/USDT</span>
+                    <span class="price-display" id="asset-price" aria-live="polite">-</span>
+                    <span class="stat-chip change-chip neutral" id="price-change-badge">0.00%</span>
+
+                    <span class="bar-divider" aria-hidden="true"></span>
+
+                    <!-- Rango 24h en Chips Horizontales (Misma Altura Exacta de 28px) -->
+                    <div class="range-group" aria-label="Rango de precio en las últimas 24 horas">
+                        <span class="stat-chip range-chip">
+                            <span class="chip-label">MÍN 24H</span>
+                            <span class="chip-val" id="stat-low-24h">-</span>
+                        </span>
+                        <span class="stat-chip range-chip">
+                            <span class="chip-label">MÁX 24H</span>
+                            <span class="chip-val" id="stat-high-24h">-</span>
+                        </span>
+                    </div>
+                </div>
+
+                <!-- Controles: Temporalidades y Modos de Vista -->
+                <div class="controls-group">
+                    <div class="time-selector" role="toolbar" aria-label="Temporalidad de velas">
+                        <button type="button" class="time-btn" data-interval="1">1m</button>
+                        <button type="button" class="time-btn" data-interval="5">5m</button>
+                        <button type="button" class="time-btn active" data-interval="15">15m</button>
+                        <button type="button" class="time-btn" data-interval="60">1h</button>
                         <button type="button" class="time-btn" data-interval="240">4h</button>
                         <button type="button" class="time-btn" data-interval="D">1D</button>
-                        <button type="button" class="time-btn" data-interval="W">1W</button>
-                        <button type="button" class="time-btn" data-interval="M">1M</button>
+                        <button type="button" class="time-btn" data-interval="W">1S</button>
+                    </div>
+
+                    <span class="bar-divider" aria-hidden="true"></span>
+
+                    <div class="view-actions" role="toolbar" aria-label="Opciones de pantalla">
+                        <button type="button" class="tool-btn" id="focus-mode-btn" aria-label="Activar modo foco" title="Modo Foco">
+                            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <polyline points="4 14 10 14 10 20"></polyline>
+                                <polyline points="20 10 14 10 14 4"></polyline>
+                                <line x1="14" y1="10" x2="21" y2="3"></line>
+                                <line x1="3" y1="21" x2="10" y2="14"></line>
+                            </svg>
+                        </button>
+                        <button type="button" class="tool-btn" id="fullscreen-btn" aria-label="Pantalla completa" title="Pantalla Completa">
+                            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"></path>
+                            </svg>
+                        </button>
                     </div>
                 </div>
             </div>
         </header>
 
-        <!-- Banner de estado de conexión -->
+        <!-- Banner de Conexión Offline -->
         <div class="offline-banner" id="offline-banner" role="alert" aria-live="polite">
-            <span>Sin conexión – los precios se actualizarán al reconectar</span>
+            <span>Sin conexión a internet – Los precios se reanudarán al reconectar</span>
         </div>
 
-        <!-- Contenedor principal del gráfico y controles flotantes -->
+        <!-- Área del Gráfico: SIN NINGÚN ELEMENTO FLOTANTE ENCIMADO SOBRE EL CANVAS -->
         <main class="chart-container" id="chart-container">
-            <!-- Botón de pantalla completa con blur -->
-            <button type="button" class="expand-btn" id="expand-btn" aria-label="Expandir a pantalla completa">
-                <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
-                    <path d="M6 2H2V6M14 2H18V6M14 18H18V14M6 18H2V14" stroke="currentColor" stroke-width="2"
-                        stroke-linecap="round" />
-                </svg>
-            </button>
+            <!-- Barra Superior en Modo Foco / Pantalla Completa: Integrada en Flujo Vertical (NO sobre el iframe) -->
+            <div class="focus-top-bar" id="focus-top-bar">
+                <div class="focus-left">
+                    <span class="stat-chip pair-chip" id="floating-symbol">BTC/USDT</span>
+                    <span class="focus-price" id="floating-price">-</span>
+                    <span class="stat-chip change-chip neutral" id="floating-change">0.00%</span>
+                </div>
 
-            <!-- Botón de modo solo gráfico con blur -->
-            <button type="button" class="chart-only-btn" id="chart-only-btn" aria-label="Modo solo gráfico">
-                <svg width="18" height="18" viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg">
-                    <path d="M9 1V17M1 9H17" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
-                </svg>
-            </button>
-
-            <!-- Botón salir de modo solo gráfico con blur rojo -->
-            <button type="button" class="exit-chart-only-btn" id="exit-chart-only-btn" aria-label="Salir de modo solo gráfico">
-                <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
-                    <path d="M15 5L5 15M5 5L15 15" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
-                </svg>
-            </button>
-
-            <!-- Píldora de precio flotante en modo solo gráfico -->
-            <div class="floating-price" id="floating-price" aria-label="Precio actual">
-                <span id="floating-price-value">-</span>
+                <div class="focus-right">
+                    <button type="button" class="exit-focus-btn" id="exit-focus-btn" aria-label="Salir de modo foco" title="Restaurar vista">
+                        <span>Salir</span>
+                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <line x1="18" y1="6" x2="6" y2="18"></line>
+                            <line x1="6" y1="6" x2="18" y2="18"></line>
+                        </svg>
+                    </button>
+                </div>
             </div>
 
-            <!-- Gráfico TradingView -->
+            <!-- Gráfico TradingView (Empieza DEBAJO de la barra, jamás tapado por ella) -->
             <div class="chart">
                 <div id="tradingview-widget"></div>
             </div>
         </main>
     </div>
 
-    <!-- Librería externa TradingView -->
+    <!-- Script de TradingView -->
     <script src="https://s3.tradingview.com/tv.js"></script>
 
     <!-- Módulos de la Aplicación -->

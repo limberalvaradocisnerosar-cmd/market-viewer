@@ -1,6 +1,6 @@
 /**
- * Módulo Principal - Market Viewer (Punto de entrada de la aplicación)
- * Orquesta la configuración, la API, el gráfico, la interfaz y el Service Worker.
+ * Módulo Principal - Gráfico Simple BTC
+ * Orquesta la carga de datos, el ciclo de vida del widget y la sincronización en vivo.
  */
 (function(ventana) {
     'use strict';
@@ -10,124 +10,101 @@
 
     let simboloActual = CONFIGURACION_INICIAL.simboloPredeterminado;
     let intervaloActual = CONFIGURACION_INICIAL.intervaloPredeterminado;
-    let identificadorIntervaloPrecios = null;
+    let identificadorIntervalo = null;
 
     /**
-     * Consulta el precio del activo actual y lo actualiza en la interfaz.
+     * Consulta las métricas de mercado y actualiza la interfaz.
      */
-    async function actualizarPrecioActual() {
-        let precioObtenido = null;
-
-        if (simboloActual.startsWith('BINANCE:')) {
-            precioObtenido = await ServiciosApi.obtenerPrecioCripto(simboloActual);
-        }
-
-        const textoFormateado = precioObtenido !== null
-            ? ServiciosApi.formatearPrecioUSD(precioObtenido)
-            : '-';
-
-        InterfazUsuario.mostrarPrecioEnPantalla(simboloActual, textoFormateado, precioObtenido);
+    async function actualizarMercado() {
+        const datosTicker = await ServiciosApi.obtenerDatosTicker24h(simboloActual);
+        InterfazUsuario.actualizarMetricasMercado(simboloActual, datosTicker);
     }
 
     /**
-     * Cambia el activo seleccionado, reinicia el gráfico y actualiza el precio.
-     * @param {string} nuevoSimbolo - Nuevo símbolo a visualizar.
+     * Cambia el activo activo (BTC, ETH, SOL).
+     * @param {string} nuevoSimbolo - Nuevo símbolo.
      */
     function cambiarActivo(nuevoSimbolo) {
         if (nuevoSimbolo === simboloActual) return;
-
         simboloActual = nuevoSimbolo;
         GestorGrafico.inicializarGrafico(simboloActual, intervaloActual);
-        actualizarPrecioActual();
+        actualizarMercado();
     }
 
     /**
-     * Cambia la temporalidad del gráfico y reinicializa el widget.
-     * @param {string} nuevoIntervalo - Nuevo intervalo (ej: '1', '5', 'D').
+     * Cambia la temporalidad de velas (1m, 5m, 15m, 1h, 4h, 1D, 1W).
+     * @param {string} nuevoIntervalo - Nueva temporalidad.
      */
-    function cambiarIntervalo(nuevoIntervalo) {
+    function cambiarTemporalidad(nuevoIntervalo) {
         if (nuevoIntervalo === intervaloActual) return;
-
         intervaloActual = nuevoIntervalo;
         GestorGrafico.inicializarGrafico(simboloActual, intervaloActual);
     }
 
     /**
-     * Inicia la consulta periódica del precio en tiempo real.
+     * Inicia el bucle de actualización en tiempo real.
      */
-    function iniciarBucleActualizacionPrecios() {
-        if (identificadorIntervaloPrecios) {
-            clearInterval(identificadorIntervaloPrecios);
+    function iniciarBucleActualizacion() {
+        if (identificadorIntervalo) {
+            clearInterval(identificadorIntervalo);
         }
 
-        actualizarPrecioActual();
-
-        identificadorIntervaloPrecios = setInterval(
-            actualizarPrecioActual,
+        actualizarMercado();
+        identificadorIntervalo = setInterval(
+            actualizarMercado,
             CONFIGURACION_INICIAL.intervaloActualizacionPreciosMs
         );
     }
 
     /**
-     * Registra el Service Worker para funcionamiento PWA y soporte sin conexión.
+     * Registra el Service Worker de la PWA.
      */
     function registrarServiceWorker() {
         if ('serviceWorker' in navigator) {
             ventana.addEventListener('load', () => {
                 navigator.serviceWorker.register('/service-worker.js')
-                    .then(registro => {
-                        console.log('Service Worker registrado correctamente con alcance:', registro.scope);
-                    })
-                    .catch(errorRegistro => {
-                        console.log('Error al registrar Service Worker:', errorRegistro);
-                    });
+                    .then(reg => console.log('Service Worker registrado:', reg.scope))
+                    .catch(err => console.log('Error de Service Worker:', err));
             });
         }
     }
 
     /**
-     * Espera a que el script externo de TradingView esté completamente cargado antes de iniciar.
+     * Espera a la librería de TradingView antes de montar la app.
      */
     function esperarLibreriaTradingView() {
         if (typeof ventana.TradingView !== 'undefined') {
-            inicializarAplicacion();
+            inicializarApp();
         } else {
             setTimeout(esperarLibreriaTradingView, 100);
         }
     }
 
     /**
-     * Inicializa todos los componentes de la aplicación.
+     * Inicialización centralizada.
      */
-    function inicializarAplicacion() {
-        // Inicializar eventos de la interfaz
-        InterfazUsuario.inicializarEventosInterfaz({
-            alSeleccionarActivo: cambiarActivo,
-            alSeleccionarTemporalidad: cambiarIntervalo
+    function inicializarApp() {
+        InterfazUsuario.inicializar({
+            alCambiarActivo: cambiarActivo,
+            alCambiarTemporalidad: cambiarTemporalidad
         });
 
-        // Inicializar gráfico y observador
         GestorGrafico.inicializarGrafico(simboloActual, intervaloActual);
         GestorGrafico.configurarObservadorRedimension();
 
-        // Iniciar actualización de precios
-        iniciarBucleActualizacionPrecios();
-
-        // Registrar Service Worker para PWA
+        iniciarBucleActualizacion();
         registrarServiceWorker();
     }
 
-    // Arranque según el estado de carga del documento
     if (document.readyState === 'loading') {
         document.addEventListener('DOMContentLoaded', esperarLibreriaTradingView);
     } else {
         esperarLibreriaTradingView();
     }
 
-    ventana.MarketViewerApp = {
+    ventana.GraficoSimpleBTCApp = {
         cambiarActivo,
-        cambiarIntervalo,
-        actualizarPrecioActual,
-        inicializarAplicacion
+        cambiarTemporalidad,
+        actualizarMercado
     };
 })(window);

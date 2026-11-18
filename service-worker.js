@@ -1,8 +1,8 @@
 /**
- * Service Worker - Market Viewer
- * Proporciona soporte sin conexión (offline) y caché de recursos estáticos para la PWA.
+ * Service Worker - Gráfico Simple BTC
+ * Estrategia de caché y soporte sin conexión para la PWA.
  */
-const NOMBRE_CACHE = 'market-viewer-v2';
+const NOMBRE_CACHE = 'grafico-simple-btc-v5';
 
 const RECURSOS_ESTATICOS = [
   '/',
@@ -18,24 +18,22 @@ const RECURSOS_ESTATICOS = [
   '/js/app.js'
 ];
 
-// Instalación del Service Worker y precaché de recursos esenciales
-self.addEventListener('install', eventoInstalacion => {
-  eventoInstalacion.waitUntil(
-    caches.open(NOMBRE_CACHE).then(cacheAbierta => {
-      return cacheAbierta.addAll(RECURSOS_ESTATICOS).catch(errorCache => {
-        console.warn('Fallo parcial al almacenar recursos en caché:', errorCache);
+self.addEventListener('install', evento => {
+  evento.waitUntil(
+    caches.open(NOMBRE_CACHE).then(cache => {
+      return cache.addAll(RECURSOS_ESTATICOS).catch(err => {
+        console.warn('Fallo parcial al almacenar caché:', err);
       });
     })
   );
   self.skipWaiting();
 });
 
-// Activación y limpieza de versiones antiguas de caché
-self.addEventListener('activate', eventoActivacion => {
-  eventoActivacion.waitUntil(
-    caches.keys().then(clavesCache => {
+self.addEventListener('activate', evento => {
+  evento.waitUntil(
+    caches.keys().then(claves => {
       return Promise.all(
-        clavesCache.map(clave => {
+        claves.map(clave => {
           if (clave !== NOMBRE_CACHE) {
             return caches.delete(clave);
           }
@@ -46,33 +44,29 @@ self.addEventListener('activate', eventoActivacion => {
   return self.clients.claim();
 });
 
-// Intercepción de solicitudes de red
-self.addEventListener('fetch', eventoPeticion => {
-  if (eventoPeticion.request.method !== 'GET') {
+self.addEventListener('fetch', evento => {
+  if (evento.request.method !== 'GET') {
     return;
   }
 
-  const urlPeticion = new URL(eventoPeticion.request.url);
+  const url = new URL(evento.request.url);
 
-  // Ignorar peticiones a orígenes cruzados (como TradingView o Binance)
-  if (urlPeticion.origin !== location.origin) {
+  // No interceptar llamadas a APIs externas
+  if (url.origin !== location.origin) {
     return;
   }
 
-  // Responder desde caché si es un recurso estático o realizar fetch
-  if (RECURSOS_ESTATICOS.includes(urlPeticion.pathname) || urlPeticion.pathname === '/') {
-    eventoPeticion.respondWith(
-      caches.match(eventoPeticion.request).then(respuestaEnCache => {
-        return respuestaEnCache || fetch(eventoPeticion.request).then(respuestaRed => {
-          const clonParaCache = respuestaRed.clone();
-          caches.open(NOMBRE_CACHE).then(cacheAbierta => {
-            cacheAbierta.put(eventoPeticion.request, clonParaCache);
-          });
+  if (RECURSOS_ESTATICOS.includes(url.pathname) || url.pathname === '/') {
+    evento.respondWith(
+      caches.match(evento.request).then(respuestaCache => {
+        return respuestaCache || fetch(evento.request).then(respuestaRed => {
+          const clon = respuestaRed.clone();
+          caches.open(NOMBRE_CACHE).then(cache => cache.put(evento.request, clon));
           return respuestaRed;
         });
       })
     );
   } else {
-    eventoPeticion.respondWith(fetch(eventoPeticion.request));
+    evento.respondWith(fetch(evento.request));
   }
 });
